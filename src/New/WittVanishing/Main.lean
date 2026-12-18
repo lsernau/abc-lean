@@ -145,8 +145,8 @@ open Gluing in
 threshold `φ`, and `𝒜` an atlas over `𝓞 F` in variables `ι` with inverted polynomials `δ`. The main
 case is `R = I = 𝓞 F` (`.top F`), with `φ = 8 ℓ + Δ`, a crude constant of Minkowski type.
 * `range`: `n > 0`, `Y ≥ 256 n`, `s < a ≤ Y`, `Λ ≥ 0`, and `H` is large. With
-  `κ = (s + 3) ^ 2 a n`, it is at least `2 Y ^ 2 φ`, `Y ^ (2 ^ 35 κ) ℓ ^ (2 ^ 21 n)` and
-  `Y ^ (2 ^ 13 κ) (Λ + E)` for a threshold `E ≥ 1` above which `R` has small interpolants. For
+  `κ = (s + 3) ^ 2 a n`, it is at least `2 Y ^ 2 φ`, `Y ^ (211815584 κ) ℓ ^ (2 ^ 21 n)` and
+  `Y ^ (6464 κ) (Λ + E)` for a threshold `E ≥ 1` above which `R` has small interpolants. For
   `R = 𝓞 F` take `E = φ`; then the first bound follows (`inVanishingRange_top`). The numerals
   are crude.
 * `width_le`: `𝒜` has width at most `a` (a count of variables, charts and coordinates).

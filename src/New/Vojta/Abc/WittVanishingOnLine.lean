@@ -281,33 +281,33 @@ theorem sizeLE (C : Set A) : (B.atlas A).SizeLE B.sizeBound C := by
 variable (F : Type) [Field F] [NumberField F]
 
 /-- The height from which the abc inequality `mul_absLogHeight₁_lt_mul_logRadical_add` holds in the
-number field `F`. It is the bound `Y ^ (2 ^ 35 (s + 3) ^ 2 a n) (1 + log [F : ℚ]) ^ (2 ^ 21 n)` of
+number field `F`. It is the bound `Y ^ (211815584 (s + 3) ^ 2 a n) (1 + log [F : ℚ]) ^ (2 ^ 21 n)` of
 the Witt vanishing theorem (`InVanishingRange.degree_le`, the source of the numerals) for the degree
 `Y = sizeBound`, the width `a = widthBound`, Witt vectors of length `n = m + 1` and vanishing chains
 (`VanishingChain`) of length `s = 2`. -/
 def threshold : ℝ :=
-  B.sizeBound ^ (2 ^ 35 * ((2 + 3) ^ 2 * B.widthBound * (B.m + 1))) *
+  B.sizeBound ^ (211815584 * ((2 + 3) ^ 2 * B.widthBound * (B.m + 1))) *
     (1 + log (finrank ℚ F)) ^ (2 ^ 21 * (B.m + 1))
 
 /-- The threshold is at least `1 + log [F : ℚ]` times any smaller power of `sizeBound`. -/
-theorem pow_mul_le_threshold {n : ℕ} (le : n ≤ 2 ^ 35 * ((2 + 3) ^ 2 * B.widthBound * (B.m + 1))) :
+theorem pow_mul_le_threshold {n : ℕ} (le : n ≤ 211815584 * ((2 + 3) ^ 2 * B.widthBound * (B.m + 1))) :
     B.sizeBound ^ n * (1 + log (finrank ℚ F)) ≤ B.threshold F :=
   mul_le_mul (pow_le_pow_right₀ (mod_cast B.pow_mono (i := 0)) le)
     (le_self_pow₀ (one_le_one_add_log_finrank F) (by simp)) (by positivity) (by positivity)
 
 /-- The height from which the abc inequality holds, in closed form. If `B.bound ≤ 2 ^ n`, then
-`threshold` is at most `2 ^ E (1 + log [F : ℚ]) ^ s` for `E ≥ 2 ^ 48 n r e (m + 4) ^ 2` and
+`threshold` is at most `2 ^ E (1 + log [F : ℚ]) ^ s` for `E ≥ 2 ^ 41 n r e (m + 4) ^ 2` and
 `s ≥ 2 ^ 21 (m + 1)`. -/
 theorem threshold_le {n E s : ℕ} (bound_le : B.bound ≤ 2 ^ n)
-    (exponent_le : 2 ^ 48 * n * (B.r * B.e) * (B.m + 4) ^ 2 ≤ E)
+    (exponent_le : 2 ^ 41 * n * (B.r * B.e) * (B.m + 4) ^ 2 ≤ E)
     (degree_le : 2 ^ 21 * (B.m + 1) ≤ s) :
     B.threshold F ≤ 2 ^ E * (1 + log (finrank ℚ F)) ^ s := by
   -- By definition the first factor of the threshold is `(B.bound ^ a) ^ b`.
   let a := 2 * B.m + 7
-  let b := 2 ^ 35 * ((2 + 3) ^ 2 * (160 * (B.r * B.e)) * (B.m + 1))
+  let b := 211815584 * ((2 + 3) ^ 2 * (160 * (B.r * B.e)) * (B.m + 1))
   have mul_le : n * a * b ≤ E :=
-    calc _ = 2 ^ 35 * 4000 * n * (B.r * B.e) * ((2 * B.m + 7) * (B.m + 1)) := by ring
-      _ ≤ 2 ^ 47 * n * (B.r * B.e) * (2 * (B.m + 4) * (B.m + 4)) := by gcongr <;> omega
+    calc _ = 211815584 * 4000 * n * (B.r * B.e) * ((2 * B.m + 7) * (B.m + 1)) := by ring
+      _ ≤ 2 ^ 40 * n * (B.r * B.e) * (2 * (B.m + 4) * (B.m + 4)) := by gcongr <;> omega
       _ ≤ E := by linarith
   have factor_le : (B.bound ^ a) ^ b ≤ 2 ^ E := by
     grw [bound_le, ← pow_mul, ← pow_mul, ← mul_assoc]
@@ -340,7 +340,7 @@ theorem inVanishingRange (supplied : SmallInterpolantsAbove (B.m + 1) 1 R.toSubr
   coeffSize_nonneg := le_rfl
   degree_le := large
   -- There are no constants, and the threshold in `supplied` is one. So only a power of `sizeBound`
-  -- is to be at most `H`, with `2 ^ 13` for the `2 ^ 35` in the exponent of `threshold`.
+  -- is to be at most `H`, with `6464` for the `211815584` in the exponent of `threshold`.
   exists_threshold := ⟨1, le_rfl, supplied, by
     grw [← large, zero_add, one_le_one_add_log_finrank F]
     exact B.pow_mul_le_threshold F (by lia)⟩

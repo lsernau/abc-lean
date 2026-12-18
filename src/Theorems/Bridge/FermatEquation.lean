@@ -15,14 +15,14 @@ open UniqueFactorizationMonoid
 
 namespace Theorems.Bridge
 
-/-- Fermat's equation has no positive solution for `n > 2 ^ 2 ^ 89 + 6`. -/
-theorem fermatLastTheoremFor_of_lt {n : ℕ} (hn : 2 ^ 2 ^ 89 + 6 < n) : FermatLastTheoremFor n := by
-  -- For a coprime solution, `z ^ n ≤ 3 ^ E * (x y z) ^ 2 ≤ z ^ (E + 6)` with `E = 2 ^ 2 ^ 89`.
+/-- Fermat's equation has no positive solution for `n > 2 ^ 2 ^ 84 + 6`. -/
+theorem fermatLastTheoremFor_of_lt {n : ℕ} (hn : 2 ^ 2 ^ 84 + 6 < n) : FermatLastTheoremFor n := by
+  -- For a coprime solution, `z ^ n ≤ 3 ^ E * (x y z) ^ 2 ≤ z ^ (E + 6)` with `E = 2 ^ 2 ^ 84`.
   have abc_one := @abc_explicit 0
-  rw [show 12 * 0 + 89 = 89 by norm_num] at abc_one
+  rw [show 23 * 0 / 2 + 84 = 84 by norm_num] at abc_one
   -- The tower is replaced by a variable so that Lean does not try to evaluate it.
-  obtain ⟨E, hE⟩ : ∃ E : ℕ, 2 ^ 2 ^ 89 = E := exists_eq'
-  have cast_eq : (2 : ℝ) ^ 2 ^ 89 = E := by rw [← hE, Nat.cast_pow, Nat.cast_ofNat]
+  obtain ⟨E, hE⟩ : ∃ E : ℕ, 2 ^ 2 ^ 84 = E := exists_eq'
+  have cast_eq : (2 : ℝ) ^ 2 ^ 84 = E := by rw [← hE, Nat.cast_pow, Nat.cast_ofNat]
   rw [hE] at hn
   rw [cast_eq] at abc_one
   clear hE cast_eq

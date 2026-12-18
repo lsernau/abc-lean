@@ -270,7 +270,7 @@ theorem threshold_le :
   have bound_le : (formBounds hr).bound ≤ 2 ^ (r * 2) :=
     calc 64 * (r + 1 * r + 3) ≤ r ^ 2 := by nlinarith only [hr]
       _ ≤ _ := by grw [pow_mul, ← r.lt_two_pow_self]
-  have exponent_le : 2 ^ 48 * (r * 2) * (r * r) * (1 + 4) ^ 2 ≤ r ^ 9 :=
+  have exponent_le : 2 ^ 41 * (r * 2) * (r * r) * (1 + 4) ^ 2 ≤ r ^ 9 :=
     calc _ ≤ (2 ^ 9) ^ 6 * r ^ 3 := by linarith [(r ^ 3).zero_le]
       _ ≤ r ^ 9 := by grw [hr, ← pow_add]
   exact (formBounds hr).threshold_le F bound_le exponent_le (by norm_num)

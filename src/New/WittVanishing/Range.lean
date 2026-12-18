@@ -107,13 +107,13 @@ structure InVanishingRange (R : OrderWithModulus F) (a s n Y : ℕ) (Λ H : ℝ)
   width_mem : a ∈ Set.Ioc s Y
   /-- The bound `Λ` for a log house is not negative. -/
   coeffSize_nonneg : 0 ≤ Λ
-  /-- `H ≥ Y ^ (2 ^ 35 N) ℓ ^ (2 ^ 21 n)`, so that the scales of the proof exist. -/
-  degree_le : Y ^ (2 ^ 35 * ((s + 3) ^ 2 * a * n)) * (1 + log (finrank ℚ F)) ^ (2 ^ 21 * n) ≤ H
-  /-- `R` has small interpolants above a threshold `E ≥ 1` with `H ≥ Y ^ (2 ^ 13 N) (Λ + E)`, so
+  /-- `H ≥ Y ^ (211815584 N) ℓ ^ (2 ^ 21 n)`, so that the scales of the proof exist. -/
+  degree_le : Y ^ (211815584 * ((s + 3) ^ 2 * a * n)) * (1 + log (finrank ℚ F)) ^ (2 ^ 21 * n) ≤ H
+  /-- `R` has small interpolants above a threshold `E ≥ 1` with `H ≥ Y ^ (6464 N) (Λ + E)`, so
   that the constants and the factor `m` of the interpolants are small against `H`. The condition
   reads only the numbers `L`, `W`, `U`, `J` of `HeightScales`, not its cone of filtrations. -/
   exists_threshold : ∃ E, 1 ≤ E ∧ SmallInterpolantsAbove n E R.toSubring ∧
-    Y ^ (2 ^ 13 * ((s + 3) ^ 2 * a * n)) * (Λ + E) ≤ H
+    Y ^ (6464 * ((s + 3) ^ 2 * a * n)) * (Λ + E) ≤ H
   /-- Half of the surplus `H / Y ^ 2` that the theorem asks of the multipliers pays for the mean log
   radius from which adelic boxes meet the modulus of `R`. -/
   minkowskiThreshold_le : R.minkowskiThreshold ≤ H / Y ^ 2 / 2
@@ -165,12 +165,12 @@ theorem logDegreeRootDiscr_le : logDegreeRootDiscr F ≤ H / Y ^ 2 / 2 :=
 bound `H` satisfy the lower bounds of
 `InVanishingRange`, where `Y` bounds degrees, `Λ` the log house of constants, `a` the number of
 variables, and `s`, `n` are the lengths of chains and Witt vectors.
-Put `Q = Y ^ (2 ^ 12 N)`, `N = (s + 3) ^ 2 a n`, and let `J ≥ H / Q`. Then
+Put `Q = Y ^ (3232 N)`, `N = (s + 3) ^ 2 a n`, and let `J ≥ H / Q`. Then
 `Q Λ ≤ J`, and there are orders of magnitude `L ≪ W ≪ J` (`HeightScales`) with this `J` and with
 `W ≥ Q`. At these scales the elements of `R` are, up to a fixed factor, values of integer
 polynomials of about their size (`SmallInterpolants`), as `hasVanishing_of_smallInterpolants`
 requires. -/
-theorem exists_heightScales {Q : ℕ} (hQ : Q = Y ^ (2 ^ 12 * ((s + 3) ^ 2 * a * n))) {J : ℝ}
+theorem exists_heightScales {Q : ℕ} (hQ : Q = Y ^ (3232 * ((s + 3) ^ 2 * a * n))) {J : ℝ}
     (H_le : H ≤ Q * J) : Q * Λ ≤ J ∧ ∃ S : DigitHeight.HeightScales F n,
       S.J = J ∧ Q ≤ S.W ∧ Nonempty (S.SmallInterpolants R.toSubring) := by
   -- A bound `Q x ≤ H` gives `x ≤ J`. So the lower bounds for `H` give the lower bounds for `J` that
@@ -179,44 +179,44 @@ theorem exists_heightScales {Q : ℕ} (hQ : Q = Y ^ (2 ^ 12 * ((s + 3) ^ 2 * a *
   have hn := range.depth_pos
   have le_J {x : ℝ} (le : Q * x ≤ H) : x ≤ J :=
     le_of_mul_le_mul_left (le.trans H_le) (by simp [hQ, Y_pos])
-  -- Write `N = A n` and `Q = z ^ n`. The number `z` will be a lower bound for the scale `L`;
+  -- Write `N = A n` and `Q = z ^ (32 * n)`. The number `z` will be a lower bound for the scale `L`;
   -- it is large against `n`, as `Y ≥ 256 n`.
   have A_pos : 0 < (s + 3) ^ 2 * a := by positivity [range.width_mem.1.pos]
   set A := (s + 3) ^ 2 * a
-  let z := Y ^ (2 ^ 12 * A)
-  have Q_eq : Q = z ^ n := by rw [hQ, ← pow_mul, mul_assoc _ A]
+  let z := Y ^ (101 * A)
+  have Q_eq : Q = z ^ (32 * n) := by rw [hQ]; ring
   have le_z := calc 2 ^ 21 * n ^ 2
     _ ≤ Y ^ 5 := mod_cast (range.magnitudes.le_monomial : (2 ^ 21 * n ^ 2 : ℝ) ≤ Y ^ 5)
     _ ≤ z := Nat.pow_le_pow_right Y_pos (by omega)
-  -- The degree of `F`: the number `Q z ^ (2 ^ 21 n)` is a power of `Y` below `Y ^ (2 ^ 35 N)`.
+  -- The degree of `F`: the number `Q z ^ (2 ^ 21 n)` is a power of `Y` below `Y ^ (211815584 N)`.
   set ℓ := 1 + log (finrank ℚ F)
   have pow_le_J : (z * ℓ) ^ (2 ^ 21 * n) ≤ J := le_J <|
     calc Q * (z * ℓ) ^ (2 ^ 21 * n)
-      _ = Y ^ (2 ^ 12 * (1 + 2 ^ 21) * (A * n)) * ℓ ^ (2 ^ 21 * n) := by
+      _ = Y ^ ((3232 + 101 * 2 ^ 21) * (A * n)) * ℓ ^ (2 ^ 21 * n) := by
           simp only [hQ, z, Nat.cast_pow]
           ring_nf
-      _ ≤ Y ^ (2 ^ 35 * (A * n)) * ℓ ^ (2 ^ 21 * n) := by
+      _ ≤ Y ^ (211815584 * (A * n)) * ℓ ^ (2 ^ 21 * n) := by
           gcongr _ ^ (?_ * _) * _
           exacts [mod_cast Y_pos, by norm_num]
       _ ≤ H := range.degree_le
   obtain ⟨S, z_le, rfl⟩ : ∃ S : DigitHeight.HeightScales F n, z ≤ S.L ∧ S.J = J :=
     DigitHeight.exists_heightScales hn (by nlinarith only [le_z, hn]) pow_le_J
   have Q_le := calc Q
-    _ ≤ S.L ^ n := Q_eq ▸ Nat.pow_le_pow_left z_le n
-    _ ≤ S.W := mod_cast S.pow_le_W (y := S.L) S.scales.le_monomial
-  -- The threshold `E` has `Y ^ (2 ^ 13 N) (Λ + E) ≤ H`, and `interpolants` asks `2 (n² + 1) E ≤ J`.
-  -- Here `Y ^ (2 ^ 13 N) = Q ^ 2`, and `2 (n² + 1) ≤ z ≤ Q`.
+    _ = z ^ (32 * n) := Q_eq
+    _ ≤ S.W := Nat.pow_le_pow_left z_le _
+  -- The threshold `E` has `Y ^ (6464 N) (Λ + E) ≤ H`, and `interpolants` asks `2 (n² + 1) E ≤ J`.
+  -- Here `Y ^ (6464 N) = Q ^ 2`, and `2 (n² + 1) ≤ z ≤ Q`.
   obtain ⟨E, hE, interpolants, add_le⟩ := range.exists_threshold
   have hΛ := range.coeffSize_nonneg
   have add_le_J : Q * (Λ + E) ≤ S.J := le_J <|
     calc Q * (Q * (Λ + E))
-      _ = Y ^ (2 ^ 13 * (A * n)) * (Λ + E) := by
+      _ = Y ^ (6464 * (A * n)) * (Λ + E) := by
           simp only [hQ, Nat.cast_pow]
           ring
       _ ≤ H := add_le
   have le_Q := calc 2 * (n ^ 2 + 1)
     _ ≤ z := by nlinarith only [le_z, hn]
-    _ ≤ Q := Q_eq ▸ Nat.le_self_pow hn.ne' z
+    _ ≤ Q := by rw [Q_eq]; exact Nat.le_self_pow (by positivity) z
   have E_le := calc 2 * (n ^ 2 + 1) * E
     _ ≤ Q * E := mul_le_mul_of_nonneg_right (mod_cast le_Q) (by positivity)
     _ ≤ S.J := by linarith [(by positivity : 0 ≤ Q * Λ)]
@@ -253,9 +253,11 @@ theorem exists_hasVanishing {M : 𝓞 F} (M_mem : M ∈ R.logHouseBall (Y ^ 12 *
   obtain ⟨J, J_nonneg, unit_eq⟩ : ∃ J ≥ 0, H / Y ^ 8 = e * J :=
     ⟨_, by positivity, (mul_div_cancel₀ _ (by positivity)).symm⟩
   have size_eq : Y ^ 12 * H = k * (e * J) := by simp [k, ← unit_eq, field]
-  -- The number `k³ e` is at most `Q = Y ^ (2 ^ 12 N)`, so `H ≤ Q J`.
-  let Q := Y ^ (2 ^ 12 * N)
-  have N_pos : 0 < N := by positivity [lt_a.pos]
+  -- The number `k³ e` is at most `Q = Y ^ (3232 N)`, so `H ≤ Q J`.
+  let Q := Y ^ (3232 * N)
+  have N_pos : 2 ≤ N := by
+    have h1 : 2 ≤ (s + 3) ^ 2 := by nlinarith
+    exact h1.trans ((Nat.le_mul_of_pos_right _ lt_a.pos).trans (Nat.le_mul_of_pos_right _ hn))
   have le_Q := calc k ^ 3 * e
     _ = Y ^ (60 + 3200 * N) := by ring
     _ ≤ Q := Nat.pow_le_pow_right Y_pos (by omega)
@@ -294,12 +296,12 @@ variable [HasSmallInterpolants F]
 
 /-- **The range over the ring of integers.** Two lower bounds on the height bound `H` suffice.
 Let `Y ≥ 256 n`, `n > 0`, `s < a ≤ Y`, `Λ ≥ 0`, `N = (s + 3) ^ 2 a n` and `ℓ = 1 + log d`. The
-bounds are `H ≥ Y ^ (2 ^ 35 N) ℓ ^ (2 ^ 21 n)` and `H ≥ Y ^ (2 ^ 13 N) (Λ + φ)`, where
+bounds are `H ≥ Y ^ (211815584 N) ℓ ^ (2 ^ 21 n)` and `H ≥ Y ^ (6464 N) (Λ + φ)`, where
 `φ = 8 ℓ + log |D| / d` is both the Minkowski threshold and the threshold for interpolants. -/
 theorem inVanishingRange_top (hn : 0 < n) (hY : 256 * n ≤ Y) (ha : a ∈ Set.Ioc s Y)
-    (hΛ : 0 ≤ Λ) (large : Y ^ (2 ^ 35 * ((s + 3) ^ 2 * a * n)) *
+    (hΛ : 0 ≤ Λ) (large : Y ^ (211815584 * ((s + 3) ^ 2 * a * n)) *
       (1 + log (finrank ℚ F)) ^ (2 ^ 21 * n) ≤ H)
-    (small : Y ^ (2 ^ 13 * ((s + 3) ^ 2 * a * n)) * (Λ + logDegreeRootDiscr F) ≤ H) :
+    (small : Y ^ (6464 * ((s + 3) ^ 2 * a * n)) * (Λ + logDegreeRootDiscr F) ≤ H) :
     InVanishingRange (.top F) a s n Y Λ H where
   depth_pos := hn
   mul_depth_le := hY
@@ -311,7 +313,7 @@ theorem inVanishingRange_top (hn : 0 < n) (hY : 256 * n ≤ Y) (ha : a ∈ Set.I
     -- The power of `Y` in `small` is at least `Y ^ 3 ≥ 2 Y ^ 2`.
     have two_le : (2 : ℝ) ≤ Y := mod_cast by omega
     have pos : 0 < (s + 3) ^ 2 * a * n := by positivity [ha.1.pos]
-    have le : (Y : ℝ) ^ 2 * 2 ≤ Y ^ (2 ^ 13 * ((s + 3) ^ 2 * a * n)) := by
+    have le : (Y : ℝ) ^ 2 * 2 ≤ Y ^ (6464 * ((s + 3) ^ 2 * a * n)) := by
       grw [two_le, ← pow_succ]
       exact pow_le_pow_right₀ (by linarith) (by omega)
     have one_le := one_le_logDegreeRootDiscr F
@@ -340,20 +342,20 @@ theorem inVanishingRange_of_pow_mul_le (hn : 0 < n) (hΛ : 0 ≤ Λ) {b y κ : �
         unfold N
         gcongr <;> omega
     _ = 4 * b ^ 5 := by ring
-  have exponent_le : b * (2 ^ 35 * N) + 3 ≤ κ := by lia
+  have exponent_le : b * (211815584 * N) + 3 ≤ κ := by lia
   -- The bound in the degree of `F`.
   let ℓ := 1 + log (finrank ℚ F)
   have ℓ_le : ℓ ^ (2 ^ 21 * n) ≤ Λ + degreeDiscrError F κ := by
     grw [one_add_log_pow_le_degreeDiscrError, ← hΛ, zero_add]
     exact degreeDiscrError_mono F (show 2 ^ 21 * n ≤ κ by omega)
-  have degree_le := calc y ^ (b * (2 ^ 35 * N)) * ℓ ^ (2 ^ 21 * n)
+  have degree_le := calc y ^ (b * (211815584 * N)) * ℓ ^ (2 ^ 21 * n)
     _ ≤ y ^ κ * (Λ + degreeDiscrError F κ) := by
         gcongr
         · exact mod_cast by omega
         · omega
     _ ≤ H := large
   -- The bound in Minkowski's constant, which costs the three further factors `y`.
-  have threshold_le := calc y ^ (b * (2 ^ 13 * N)) * (Λ + logDegreeRootDiscr F)
+  have threshold_le := calc y ^ (b * (6464 * N)) * (Λ + logDegreeRootDiscr F)
     _ ≤ y ^ κ * (Λ + degreeDiscrError F κ) := pow_mul_add_logDegreeRootDiscr_le hΛ hy (by lia)
     _ ≤ H := large
   -- The side conditions: `y ^ b` is at least `256 n` and `b`.

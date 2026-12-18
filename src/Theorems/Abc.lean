@@ -20,17 +20,17 @@ theorem abc {ε : ℝ} (hε : 0 < ε) :
       c ≤ K * (radical (a * b * c) : ℕ) ^ (1 + ε) := by
   -- Take `n` with `1 / (n + 1) < ε` in the explicit form.
   obtain ⟨n, hn⟩ := exists_nat_one_div_lt hε
-  refine ⟨Real.exp (2 ^ 2 ^ (12 * n + 89)), fun a b c ha hb coprime add_eq ↦ ?_⟩
+  refine ⟨Real.exp (2 ^ 2 ^ (23 * n / 2 + 84)), fun a b c ha hb coprime add_eq ↦ ?_⟩
   refine (Abc.le_exp_mul_radical_rpow n ha hb coprime add_eq).trans ?_
   gcongr
   exact mod_cast Nat.radical_pos _
 
 /-- **The `abc` conjecture with an explicit constant.** For coprime positive integers with
 `a + b = c` and `ε = 1 / (n + 1)`, we have `c ≤ K * rad (a b c) ^ (1 + ε)` with
-`K = exp (2 ^ 2 ^ (12 n + 89))`. The sharper explicit forms conjectured by Baker are not claimed. -/
+`K = exp (2 ^ 2 ^ (⌊23 n / 2⌋ + 84))`. The sharper explicit forms conjectured by Baker are not claimed. -/
 theorem abc_explicit (n : ℕ) {a b c : ℕ} (ha : 0 < a) (hb : 0 < b) (coprime : a.Coprime b)
     (add_eq : a + b = c) :
-    c ≤ Real.exp (2 ^ 2 ^ (12 * n + 89)) * (radical (a * b * c) : ℕ) ^ (1 + 1 / (n + 1) : ℝ) :=
+    c ≤ Real.exp (2 ^ 2 ^ (23 * n / 2 + 84)) * (radical (a * b * c) : ℕ) ^ (1 + 1 / (n + 1) : ℝ) :=
   Abc.le_exp_mul_radical_rpow n ha hb coprime add_eq
 
 /-- **The `abc` conjecture, as a finiteness statement.** For every `ε > 0` only finitely many
