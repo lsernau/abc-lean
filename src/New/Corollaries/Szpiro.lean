@@ -82,8 +82,9 @@ theorem max_le_tameConductor_rpow (n : ℕ) {W : WeierstrassCurve ℤ} (hΔ : W.
   have tower_eq : 2 ^ 2 ^ (12 * n + 150) = C ^ 2 := by rw [← hC, ← pow_mul, ← pow_succ]
   set ε : ℝ := 1 / ((n + 5 : ℕ) + 1) with ε_def
   have abc (x : ℚ) (hx₀ : x ≠ 0) (hx₁ : x ≠ 1) : absLogHeight₁ x ≤ (1 + ε) * logRadical x + C := by
-    rw [← hC, Nat.cast_pow, Nat.cast_two, show 12 * n + 149 = 12 * (n + 5) + 89 by ring]
-    exact Abc.absLogHeight₁_le_logRadical_rat (n + 5) x hx₀ hx₁
+    rw [← hC, Nat.cast_pow, Nat.cast_two]
+    refine (Abc.absLogHeight₁_le_logRadical_rat (n + 5) x hx₀ hx₁).trans ?_
+    exact add_le_add le_rfl (pow_le_pow_right₀ one_le_two (Nat.pow_le_pow_right two_pos (by omega)))
   rw [tower_eq]
   set s : ℝ := 6 + 36 / (n + 1)
   set N := (W.baseChange ℚ).tameConductor.absNorm

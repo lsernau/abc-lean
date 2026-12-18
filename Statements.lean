@@ -72,11 +72,11 @@ def abc : Prop :=
 
 /-- **The `abc` conjecture with an explicit constant.** For coprime positive integers with
 `a + b = c` and `ε = 1 / (n + 1)`, we have `c ≤ K * rad (a b c) ^ (1 + ε)` with
-`K = exp (2 ^ 2 ^ (12 n + 89))`. The sharper explicit forms conjectured by Baker are not claimed. -/
+`K = exp (2 ^ 2 ^ (⌊23 n / 2⌋ + 84))`. The sharper explicit forms conjectured by Baker are not claimed. -/
 def abc_explicit : Prop :=
   ∀ (n : ℕ) {a b c : ℕ} (ha : 0 < a) (hb : 0 < b) (coprime : a.Coprime b)
     (add_eq : a + b = c),
-    c ≤ Real.exp (2 ^ 2 ^ (12 * n + 89)) * (radical (a * b * c) : ℕ) ^ (1 + 1 / (n + 1) : ℝ)
+    c ≤ Real.exp (2 ^ 2 ^ (23 * n / 2 + 84)) * (radical (a * b * c) : ℕ) ^ (1 + 1 / (n + 1) : ℝ)
 
 /-- **The `abc` conjecture, as a finiteness statement.** For every `ε > 0` only finitely many
 triples of coprime positive integers with `a + b = c` have `c > rad (a b c) ^ (1 + ε)`. -/
@@ -155,13 +155,13 @@ def abc_numberField_relative : Prop :=
 /-- **The `abc` inequality, uniform in the degree.** For `x ≠ 0, 1` in a number field `K` of degree
 `d` and discriminant `D`, and `ε = 1 / (n + 1)`,
 `h(x) ≤ (1 + ε) rad(x) + A log |D| / d + C (1 + log d) ^ E`, where `A = 2 ^ (18 n + 40)`,
-`C = 2 ^ 2 ^ (12 n + 89)` and `E = 2 ^ (6 n + 31)` depend on `ε` alone. The uniform conjecture of
+`C = 2 ^ 2 ^ (12 n + 82)` and `E = 2 ^ (6 n + 31)` depend on `ε` alone. The uniform conjecture of
 Granville and Stark, with `A = 1 + ε` and `E = 0`, is not claimed. -/
 def abc_numberField_all_degrees : Prop :=
   ∀ (n : ℕ) {K : Type} [Field K] [NumberField K] {x : K}
     (hx₀ : x ≠ 0) (hx₁ : x ≠ 1),
     absLogHeight₁ x ≤ (1 + 1 / (n + 1)) * logRadical x + 2 ^ (18 * n + 40) * log (rootDiscr K) +
-      2 ^ 2 ^ (12 * n + 89) * (1 + log (finrank ℚ K)) ^ 2 ^ (6 * n + 31)
+      2 ^ 2 ^ (12 * n + 82) * (1 + log (finrank ℚ K)) ^ 2 ^ (6 * n + 31)
 
 /-- **The `abc` inequality with exponent `2 + ε`, uniform in the degree.** For `x ≠ 0, 1` in a
 number field `K` of degree `d` and discriminant `D`, and `ε = 1 / (n + 1)`,
@@ -247,11 +247,11 @@ exponents. The theorem for all `n ≥ 3` (Mathlib's `FermatLastTheorem`) is not 
 def eventually_fermatLastTheoremFor : Prop :=
   ∀ᶠ n in Filter.atTop, FermatLastTheoremFor n
 
-/-- **Fermat's last theorem for large exponents.** For `n > 2 ^ 2 ^ 89 + 6` the equation
+/-- **Fermat's last theorem for large exponents.** For `n > 2 ^ 2 ^ 84 + 6` the equation
 `x ^ n + y ^ n = z ^ n` has no solution in positive integers. Wiles and Taylor–Wiles proved this for
 all `n ≥ 3` in 1995; here it comes from `abc_explicit` with `ε = 1`. -/
 def fermatLastTheoremFor_of_lt : Prop :=
-  ∀ {n : ℕ} (hn : 2 ^ 2 ^ 89 + 6 < n),
+  ∀ {n : ℕ} (hn : 2 ^ 2 ^ 84 + 6 < n),
     FermatLastTheoremFor n
 
 /-- **The Fermat–Catalan conjecture.** There are finitely many triples `(x ^ p, y ^ q, z ^ r)` of

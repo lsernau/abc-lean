@@ -79,12 +79,12 @@ theorem abc_numberField_relative (n : ℕ) (k : Type) {K : Type} [Field k] [Numb
 /-- **The `abc` inequality, uniform in the degree.** For `x ≠ 0, 1` in a number field `K` of degree
 `d` and discriminant `D`, and `ε = 1 / (n + 1)`,
 `h(x) ≤ (1 + ε) rad(x) + A log |D| / d + C (1 + log d) ^ E`, where `A = 2 ^ (18 n + 40)`,
-`C = 2 ^ 2 ^ (12 n + 89)` and `E = 2 ^ (6 n + 31)` depend on `ε` alone. The uniform conjecture of
+`C = 2 ^ 2 ^ (12 n + 82)` and `E = 2 ^ (6 n + 31)` depend on `ε` alone. The uniform conjecture of
 Granville and Stark, with `A = 1 + ε` and `E = 0`, is not claimed. -/
 theorem abc_numberField_all_degrees (n : ℕ) {K : Type} [Field K] [NumberField K] {x : K}
     (hx₀ : x ≠ 0) (hx₁ : x ≠ 1) :
     absLogHeight₁ x ≤ (1 + 1 / (n + 1)) * logRadical x + 2 ^ (18 * n + 40) * log (rootDiscr K) +
-      2 ^ 2 ^ (12 * n + 89) * (1 + log (finrank ℚ K)) ^ 2 ^ (6 * n + 31) :=
+      2 ^ 2 ^ (12 * n + 82) * (1 + log (finrank ℚ K)) ^ 2 ^ (6 * n + 31) :=
   Abc.abc_inequality_slope_one n hx₀ hx₁
 
 /-- **The `abc` inequality with exponent `2 + ε`, uniform in the degree.** For `x ≠ 0, 1` in a

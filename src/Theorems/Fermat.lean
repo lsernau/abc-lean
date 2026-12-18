@@ -6,7 +6,7 @@ import Theorems.Bridge.FermatEquation
 These are classical consequences of the `abc` conjecture. The radical of `x ^ p * y ^ q * z ^ r` is
 at most `x y z`, which is below a small power of `z ^ r` when the exponents are large. The constant
 in `abc_explicit` is far too large to reach small exponents, so Fermat's last theorem is obtained
-only for `n > 2 ^ 2 ^ 89 + 6`. With coefficients, and with varying exponents that satisfy
+only for `n > 2 ^ 2 ^ 84 + 6`. With coefficients, and with varying exponents that satisfy
 `1 / p + 1 / q + 1 / r < 1`, the same argument leaves finitely many triples `(x ^ p, y ^ q, z ^ r)`
 where `x`, `y`, `z` have no common factor (`fermat_catalan`, `generalized_fermat`). The proof of
 `beal_finite` also uses Mathlib's `fermatLastTheoremThree`.
@@ -19,10 +19,10 @@ exponents. The theorem for all `n ≥ 3` (Mathlib's `FermatLastTheorem`) is not 
 theorem eventually_fermatLastTheoremFor : ∀ᶠ n in Filter.atTop, FermatLastTheoremFor n :=
   (Filter.eventually_gt_atTop _).mono fun _ ↦ Bridge.fermatLastTheoremFor_of_lt
 
-/-- **Fermat's last theorem for large exponents.** For `n > 2 ^ 2 ^ 89 + 6` the equation
+/-- **Fermat's last theorem for large exponents.** For `n > 2 ^ 2 ^ 84 + 6` the equation
 `x ^ n + y ^ n = z ^ n` has no solution in positive integers. Wiles and Taylor–Wiles proved this for
 all `n ≥ 3` in 1995; here it comes from `abc_explicit` with `ε = 1`. -/
-theorem fermatLastTheoremFor_of_lt {n : ℕ} (hn : 2 ^ 2 ^ 89 + 6 < n) : FermatLastTheoremFor n :=
+theorem fermatLastTheoremFor_of_lt {n : ℕ} (hn : 2 ^ 2 ^ 84 + 6 < n) : FermatLastTheoremFor n :=
   Bridge.fermatLastTheoremFor_of_lt hn
 
 /-- **The Fermat–Catalan conjecture.** There are finitely many triples `(x ^ p, y ^ q, z ^ r)` of
