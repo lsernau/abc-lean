@@ -1,0 +1,218 @@
+import Lib.Curve.VectorField.LogarithmicForm
+import Lib.StableReduction.Gauss
+
+/-!
+# Models of a curve over a valuation ring: definitions
+
+This file defines normal, semistable and stable models of a curve in terms of valuations. Here
+`L / K` is a function field, `K` is algebraically closed, `W` is a valuation ring of `K` of any
+rank, and `T` is a finite set of marked places. A *Gauss point* (`ConstantReduction`) is a valuation
+ring of `L` that meets `K` in `W` and has a transcendental residue extension; a *branch* is a
+Gauss point with a place of its residue field.
+The Gauss points *of* `f` are those where `f` has transcendental residue.
+
+A model (`Model`) is the normalisation of `ℙ¹_W` in `L` along some `f`. It is recorded by the Gauss
+points of `f`, the components of its special fibre; a closed point is identified with its local ring
+in `L`, a localisation of the integral closure of `W[f]` or `W[1 / f]`. The model is semistable
+(`Model.IsSemistable`) if the dualising sheaf `ω(T)` with simple poles on `T` has at each closed
+point a generator that is logarithmic (`c du / u` with `c` integral, at each valuation ring
+containing the point), and stable (`Model.IsStable`) if also `ω(T)` has positive degree on each
+component. The stable reduction theorem and `Lib.Curve.CanonicalNorm` use these notions.
+
+Reference: Green, Recent results in the theory of constant reductions, JTNB 1991, 7.1, 7.3 (after
+Green, Matignon, Pop, On valued function fields III, 1992); Knudsen, Math. Scand. 52, 1983.
+-/
+
+open IsLocalRing Module FunctionField
+
+noncomputable section
+
+namespace Curve
+
+variable {K : Type*} [Field K] (W : ValuationSubring K) {L : Type*} [Field L] [Algebra K L]
+
+/-! ### Norms of differentials and logarithmic sections -/
+
+namespace ConstantReduction
+
+variable {W} (V : ConstantReduction W L)
+
+/-- A chosen function whose reduction is a separating element of the residue field of `V`. -/
+def separatingLift : L := Classical.epsilon fun z ↦ IsSeparating (ResidueField W) (V.red z)
+
+/-- The norm `|ω / dz|` of the differential `ω` at the Gauss point `V`. It is defined with
+`z = V.separatingLift`, and is the same for every `z` with a separating reduction. -/
+def formNorm [IsAlgClosed K] [IsFunctionField K L] (ω : Ω[L⁄K]) : W.ValueGroup :=
+  V.norm (formRatio ω (diff K V.separatingLift))
+
+/-- The reduction `x̄ dz̄` of a differential `x dz` with `x` integral at `V`, a differential of the
+residue function field. It is defined with `z = V.separatingLift`, and is the same for every
+`z` with a separating reduction. -/
+def redForm (ω : Ω[L⁄K]) : Ω[V.Residue⁄ResidueField W] :=
+  V.red (formRatio ω (diff K V.separatingLift)) • diff (ResidueField W) (V.red V.separatingLift)
+
+end ConstantReduction
+
+/-- The `n`-fold differential `y ωⁿ` is a logarithmic section over the ring `R` of constants. This
+describes the sections of the `n`-th power of `ω(T)` on a semistable model over `R` without mention
+of a model. -/
+structure IsLogSection [IsAlgClosed K] [IsFunctionField K L] (R : Type*) [CommRing R] [Algebra R K]
+    (T : Finset (Place K L)) (ω : Ω[L⁄K]) (n : ℕ) (y : L) : Prop where
+  /-- The poles of `y ωⁿ` lie in `T` and have order at most `n`. -/
+  mem_sections : y ∈ (n • (divForm ω + .ofSet T)).sections
+  /-- It has norm at most one at the Gauss points over all valuation rings over `R`. -/
+  norm_le_one (W : ValuationSubring K) : W.IsOver R →
+    ∀ V : ConstantReduction W L, V.norm y * V.formNorm ω ^ n ≤ 1
+
+/-! ### Models and the points of their special fibre -/
+
+variable (L) in
+/-- A model of `L / K` over `W`: the normalisation of `ℙ¹_W` in `L` along some function `f`,
+recorded by the components of its special fibre. For `L = K(f)` the Gauss valuation alone gives
+`ℙ¹_W`. -/
+@[ext]
+structure Model where
+  /-- The components of the special fibre, as Gauss points. -/
+  components : Finset (ConstantReduction W L)
+  components_nonempty : components.Nonempty
+  /-- The components are the extensions to `L` of the Gauss valuation of some `K(f)`. -/
+  exists_mem_components_iff : ∃ f, ∀ V, V ∈ components ↔ V.IsGauss f
+
+variable {W}
+
+namespace Model
+
+variable (M : Model W L)
+
+/-- `M` is the normalisation of `ℙ¹_W` along `f`: its components are exactly the Gauss points of
+`f`, so `f` is a finite morphism `M → ℙ¹_W`. -/
+structure IsNormalizationAlong (f : L) : Prop where
+  mem_components_iff {V} : V ∈ M.components ↔ V.IsGauss f
+
+/-- The morphisms `M → ℙ¹_W`: the functions all of whose Gauss points are components of `M`. -/
+def morphisms : Set L := {g | ∀ V : ConstantReduction W L, V.IsGauss g → V ∈ M.components}
+
+/-- The function `f` has a separating reduction on every component of `M`, so `df` generates the
+differentials at the generic points of the components. -/
+def IsSeparatingOnComponents (f : L) : Prop :=
+  ∀ V ∈ M.components, IsSeparating (ResidueField W) (V.red f)
+
+/-- The local ring of `M` at the centre of the valuation ring `U`, as a subalgebra of `L`. Take the
+integral closure of the ring generated by the morphisms `M → ℙ¹_W` that lie in `U`, and localise it
+at `U`. If `U` meets `K` in `W` and `M` is the normalisation along `f ∈ U`, then `f` alone gives
+the same ring (`IsNormalizationAlong.localRing_le`). -/
+def localRing (U : ValuationSubring L) : Subalgebra W L :=
+  localAt (integralOver W (U ∩ M.morphisms)) U
+
+/-- The closed point of the special fibre under the branch `b`, identified with its local ring. -/
+def point (b : Branch W L) : Subalgebra W L := M.localRing b.ring
+
+/-- The closed point of the special fibre to which the place `Q` specialises, identified with its
+local ring: the centre of the ring of functions regular at `Q` with value in `W`. -/
+def sp [IsAlgClosed K] [IsFunctionField K L] (Q : Place K L) : Subalgebra W L :=
+  M.localRing (Q.compositeRing W)
+
+/-- The branches of the components of `M` through the point `p`. -/
+def branchesAt (p : Subalgebra W L) : Set (Branch W L) :=
+  {b | b.1 ∈ M.components ∧ M.point b = p}
+
+/-- The closed points of the special fibre that lie on more than one branch. On a semistable model
+these are the nodes. -/
+def nodes : Set (Subalgebra W L) := {p | (M.branchesAt p).Nontrivial}
+
+/-! ### Sections -/
+
+/-- The global sections on the model of a divisor `D` of the generic fibre: the functions of `L(D)`
+that are integral at every component of `M`. They form a `W`-lattice in `L(D)`. -/
+def sections (D : Divisor K L) : Submodule W L :=
+  D.sections.restrictScalars W ⊓
+    ⨅ V ∈ M.components, (IsScalarTower.toAlgHom W V.ring L).toLinearMap.range
+
+variable [IsAlgClosed K] [IsFunctionField K L]
+
+/-- The function `s` is a local section, at the closed point `p`, of the divisor `D` of the generic
+fibre. -/
+@[mk_iff]
+structure IsLocalSection (D : Divisor K L) (p : Subalgebra W L) (s : L) : Prop where
+  /-- It is integral along the components through `p`. -/
+  integral : ∀ b ∈ M.branchesAt p, s ∈ b.1.ring
+  /-- Its poles at the places that specialise to `p` are bounded by `D`. -/
+  le : ∀ Q, M.sp Q = p → Q.1 s ≤ .exp (D Q)
+
+/-- On the components `V` through the point `p`, the functions `x V` are the reductions of one local
+section of `D` at `p`. -/
+def IsReductionOfSectionAt (D : Divisor K L) (p : Subalgebra W L)
+    (x : ∀ V : ConstantReduction W L, V.Residue) : Prop :=
+  ∃ s, M.IsLocalSection D p s ∧ ∀ b ∈ M.branchesAt p, b.1.red s = x b.1
+
+/-- The divisor `D` has no nonzero section on the special fibre: a family of functions on the
+components that is the reduction of a local section of `D` at every closed point `p` is zero. (For a
+ring `p` that is not a closed point the condition is empty.) -/
+def HasNoFibreSection (D : Divisor K L) : Prop :=
+  ∀ x, (∀ p, M.IsReductionOfSectionAt D p x) → ∀ V ∈ M.components, x V = 0
+
+/-! ### Semistable and stable models -/
+
+/-- The differential `θ` is a logarithmic generator, at the closed point `p`, of the dualising sheaf
+`ω(T)` with simple poles on `T`. Examples are `du` at an unmarked smooth point with coordinate `u`,
+and `du / u` at a mark `u = 0` or at a node `u v = γ`. -/
+structure IsDualisingGeneratorAt (T : Finset (Place K L)) (p : Subalgebra W L) (θ : Ω[L⁄K]) :
+    Prop where
+  ne_zero : θ ≠ 0
+  /-- Among the places through `p` (their rings contain `p`), the form `θ` has simple poles at those
+  of `T` and neither a zero nor a pole at the others. -/
+  ordForm_eq (Q : Place K L) : (p : Set L) ⊆ Q.ring → Q.ordForm θ = -Divisor.ofSet T Q
+  /-- The form `θ` has norm one at every component through `p`. -/
+  formNorm_eq_one : ∀ V ∈ M.components, (p : Set L) ⊆ V.ring → V.formNorm θ = 1
+  /-- For each valuation ring `U` that contains `p`, `θ = c du / u` for some `c ∈ U` and `u ∈ L`. -/
+  isIntegralLogForm : ∀ U : ValuationSubring L, (p : Set L) ⊆ U → IsIntegralLogForm U θ
+
+/-- The model `M` is semistable for the marks `T`: the sheaf `ω(T)` has a logarithmic generator at
+every closed point, that is, `M` with its special fibre and `T` is log canonical. It follows that
+the special fibre has only ordinary double points, and that the places of `T` specialise to distinct
+smooth points. -/
+structure IsSemistable (T : Finset (Place K L)) : Prop where
+  exists_isDualisingGeneratorAt (b : Branch W L) : b.1 ∈ M.components →
+    ∃ θ, M.IsDualisingGeneratorAt T (M.point b) θ
+
+/-- A nodal model is one that is semistable with no marked places. -/
+abbrev IsNodal : Prop := M.IsSemistable ∅
+
+/-- The special points of the pointed curve: the nodes and the marked points, to which the places of
+`T` specialise. -/
+def specialPoints (T : Finset (Place K L)) : Set (Subalgebra W L) := M.nodes ∪ M.sp '' T
+
+@[simp]
+theorem specialPoints_empty : M.specialPoints ∅ = M.nodes := by simp [specialPoints]
+
+/-- The number `2 g - 2` plus the number of branches of `V` through special points, where `g` is the
+genus of `V`. For a component `V` of a semistable model this is the degree of `ω(T)` on `V`. -/
+def logDegree (T : Finset (Place K L)) (V : ConstantReduction W L) : ℤ :=
+  2 * V.genus - 2 + {P | M.point ⟨V, P⟩ ∈ M.specialPoints T}.ncard
+
+/-- `M` is a stable model of the pointed curve `(L, T)`: it is semistable, and `ω(T)` has positive
+degree on every component. -/
+structure IsStable (T : Finset (Place K L)) : Prop extends M.IsSemistable T where
+  logDegree_pos : ∀ V ∈ M.components, 0 < M.logDegree T V
+
+/-! ### Cartier divisors -/
+
+/-- A Cartier divisor `D` on `M` without vertical part, given by local generators of the sheaf
+`O(D)` together with the divisors that `D` induces on the generic fibre and on the components. -/
+structure CartierDivisor where
+  /-- A generator of `O(D)` at each closed point. -/
+  gen : Subalgebra W L → L
+  /-- The divisor on the generic fibre. -/
+  generic : Divisor K L
+  /-- The divisor on the normalisation of a component. -/
+  special : ∀ V : ConstantReduction W L, Divisor (ResidueField W) V.Residue
+  /-- At a place `Q`, the generator at the specialisation of `Q` has order `-generic Q`. -/
+  valuation_gen_sp (Q : Place K L) : Q.1 (gen (M.sp Q)) = .exp (generic Q)
+  /-- At a branch `(V, P)` of `M`, the reduction of the generator at its point has order
+  `-special V P`. -/
+  redValuation_gen (b : Branch W L) : b.1 ∈ M.components →
+    b.redValuation (gen (M.point b)) = .exp (special b.1 b.2)
+
+end Model
+
+end Curve

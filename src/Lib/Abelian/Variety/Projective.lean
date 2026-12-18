@@ -1,0 +1,325 @@
+import Definitions.AbelianVariety.ClosedEmbedding
+import Lib.Abelian.Variety.BasePointFree
+import Lib.Field.Automorphism.Complex
+import Lib.Scheme.ProjectiveClosure
+import Lib.Valuation.IntegralClosure.Basic
+
+/-!
+# Abelian varieties are projective
+
+An abelian variety `A` over a number field `K` has a closed embedding in a projective space
+(`AbelianVariety.exists_closedEmbedding`). All rings are read in the function field `F`, as in
+`Lib.Scheme.Model`. The morphism with finite fibres of `Lib.Abelian.Variety.BasePointFree` is given
+by functions `ρ i` in `F`. It is proper, hence finite by Zariski's main theorem, so the open sets
+`ρ j ≠ 0` are affine and their rings `B j` are integral over the ratios `ρ i / ρ j`. For large `n`
+the products of `ρ j ^ n` with generators of `B j` are the coordinates of a closed embedding. It is
+used in `Theorems.Faltings`.
+
+Reference: Hartshorne, *Algebraic Geometry*, II.7.6, for the last step.
+-/
+
+open CategoryTheory CommRingCat FunctionField MvPolynomial
+open IsLocalRing (closedPoint)
+
+/-- An element that is integral over a ring containing its inverse lies in that ring. -/
+theorem Subalgebra.mem_of_isIntegral_of_inv_mem {K F : Type*} [CommRing K] [Field F] [Algebra K F]
+    (C : Subalgebra K F) {g : F} (integral : IsIntegral C g) (inv_mem : g⁻¹ ∈ C) : g ∈ C := by
+  -- The inverse is a unit of the integral closure, hence of `C`.
+  obtain rfl | ne := eq_or_ne g 0
+  · exact zero_mem C
+  have isLocal : IsLocalHom (algebraMap C (integralClosure C F)) :=
+    (algebraMap_isIntegral_iff.2 inferInstance).isLocalHom fun _ _ eq ↦ Subtype.ext congr(($eq).1)
+  simpa using (isLocal.1 ⟨g⁻¹, inv_mem⟩
+    (.of_mul_eq_one ⟨g, integral⟩ (Subtype.ext (inv_mul_cancel₀ ne)))).isUnitIn.inv_mem
+
+namespace AlgebraicGeometry.IsModel
+
+variable {K F ι : Type} [Field K] [Field F] [Algebra K F] {X : Scheme.{0}} {t : X ⟶ Spec (.of K)}
+  {η : Spec (.of F) ⟶ X} {h : IsModel t η}
+
+variable (h) in
+include h in
+/-- On a model with a countable function field, a complex point `l` at the image of `y` lifts to a
+complex point at `y`. -/
+theorem exists_complexPoint_comp_eq [Countable F] {Z : Scheme.{0}} (φ : X ⟶ Z)
+    {l : Spec (.of ℂ) ⟶ Z} {y : X} (eq : l (closedPoint ℂ) = φ y) :
+    ∃ q : Spec (.of ℂ) ⟶ X, q (closedPoint ℂ) = y ∧ q ≫ φ = l := by
+  -- The point `l` is an embedding `e` of the residue field at `φ y`. It extends to the countable
+  -- residue field at `y`: correct any embedding `e'` by an automorphism `σ` of `ℂ`.
+  obtain ⟨p, rfl⟩ := exists_comp_eq_of_mem_range (Z.fromSpecResidueField (φ y)) (q := l)
+    (by simp [Scheme.range_fromSpecResidueField, eq])
+  obtain ⟨e, rfl⟩ := Spec.map_surjective p
+  let i := (φ.residueFieldMap y).hom
+  have : Countable (X.presheaf.stalk y) := (h.stalkMap_injective y).countable
+  have : Countable (X.residueField y) := (X.residue_surjective y).countable
+  have : Countable (Z.residueField (φ y)) := i.injective.countable
+  have : CharZero (Z.residueField (φ y)) := e.hom.charZero
+  have : CharZero (X.residueField y) := charZero_of_injective_ringHom i.injective
+  obtain ⟨e'⟩ := Complex.nonempty_ringHom_of_countable (X.residueField y)
+  obtain ⟨σ, hσ⟩ := Complex.surjective_comp (e'.comp i) e.hom
+  refine ⟨Spec.map (ofHom (σ.toRingHom.comp e')) ≫ X.fromSpecResidueField y,
+    (Scheme.Hom.comp_apply ..).trans (X.fromSpecResidueField_apply ..), ?_⟩
+  rw [Category.assoc, ← φ.SpecMap_residueFieldMap_fromSpecResidueField, ← Spec.map_comp_assoc]
+  congr 2
+  exact hom_ext hσ
+
+/-- The open set where a function `g ≠ 0` on an affine chart is invertible is an affine chart, and
+each function on it is a fraction whose denominator is a power of `g`. -/
+theorem IsAffineChart.exists_away {U B} (hU : h.IsAffineChart U B) {g : F} (mem : g ∈ B)
+    (ne : g ≠ 0) : ∃ V B', h.IsAffineChart V B' ∧ (∀ y ∈ V, y ∈ U ∧ g⁻¹ ∈ h.stalk y) ∧
+      ∀ f ∈ B', ∃ n : ℕ, g ^ n * f ∈ B := by
+  obtain ⟨a, rfl⟩ := hU.range_sectionValue.ge mem
+  have generic := (sectionValue_ne_zero_iff η a).1 ne
+  obtain ⟨B', hV⟩ := h.exists_isAffineChart_of_isAffineOpen (hU.isAffineOpen.basicOpen a) generic
+  refine ⟨_, B', hV, fun y hy ↦ ?_, fun f hf ↦ ?_⟩
+  · have inside := X.basicOpen_le a hy
+    exact ⟨inside, ((h.mem_basicOpen_iff inside a).1 hy).inv_mem⟩
+  obtain ⟨s, rfl⟩ := hV.range_sectionValue.ge hf
+  have := hU.isAffineOpen.isLocalization_basicOpen a
+  obtain ⟨n, b, eq⟩ := IsLocalization.Away.surj a s
+  have restrict (c) : sectionValueHom hV.le_preimage (algebraMap _ _ c) = sectionValue η U c := by
+    simpa using! sectionValue_appLE hV.le_preimage (𝟙 X) (X.basicOpen_le a) c
+  refine ⟨n, hU.range_sectionValue.le ⟨b, ?_⟩⟩
+  rw [← restrict, ← eq, map_mul, map_pow, restrict, mul_comm, sectionValueHom_apply]
+
+/-- **From a finite morphism to a closed embedding.** Let `ρ` be finitely many nonzero functions.
+Let the model have affine charts whose rings `B j` contain the ratios `ρ i / ρ j` and are integral
+over them. Then there are functions `ρ'` with charts whose rings are generated by the ratios. -/
+theorem exists_isAffineChart_chart [IsSeparated t] [LocallyOfFiniteType t] [Finite ι] [Nonempty ι]
+    {ρ : ι → F} (ne : ∀ i, ρ i ≠ 0) {U : ι → X.Opens} {B : ι → Subalgebra K F}
+    (hU : ∀ j, h.IsAffineChart (U j) (B j))
+    (ratio : ∀ i j, ρ i / ρ j ∈ B j)
+    (integral : ∀ j (O : ValuationSubring F), O.IsOver K → (∀ i, ρ i / ρ j ∈ O) → O.IsOver (B j)) :
+    ∃ (κ : Type) (_ : Finite κ) (_ : Nonempty κ) (ρ' : κ → F) (V : κ → X.Opens),
+      ∀ a, ρ' a ≠ 0 ∧ h.IsAffineChart (V a) (chart K ρ' a) := by
+  -- A function on the chart `j` has a pole of finite order along `ρ j = 0` in the chart `i`.
+  have pole (i j) (g) (hg : g ∈ B j) : ∀ᶠ n in .atTop, (ρ j / ρ i) ^ n * g ∈ B i := by
+    obtain ⟨V, B', hV, inside, fraction⟩ := (hU i).exists_away (ratio j i) (by simp [ne])
+    obtain ⟨n, mem⟩ := fraction g <| hV.mem_iff_forall_mem_stalk.2 fun y hy ↦ by
+      obtain ⟨O, centre⟩ := h.exists_isCentre y
+      refine (hU j).le_stalk (((hU j).mem_iff_of_isCentre centre).2 ?_) hg
+      refine integral j O (h.isOver_of_isCentre centre) fun l ↦ (h.dominates_stalk centre).1 ?_
+      simpa [div_mul_div_cancel₀ (ne i)] using
+        mul_mem ((hU i).le_stalk (inside y hy).1 (ratio l i)) (inside y hy).2
+    filter_upwards [Filter.eventually_ge_atTop n] with m le
+    rw [← Nat.sub_add_cancel le, pow_add, mul_assoc]
+    exact mul_mem (pow_mem (ratio j i) _) mem
+  -- Take nonzero generators `g` of the rings, among them `1`, and one order `n` for all poles.
+  choose G generate using fun j ↦
+    (B j).fg_iff_finiteType.2 (hU j).toAffineChart.finiteType
+  let κ := Σ j, {g // (g ∈ G j ∨ g = 1) ∧ g ≠ 0}
+  have (j : ι) : Finite {g // (g ∈ G j ∨ g = 1) ∧ g ≠ 0} :=
+    ((G j).finite_toSet.insert 1).subset (t := {g | _}) fun _ h ↦ h.1.symm
+  have mem (a : κ) : a.2.val ∈ B a.1 := by
+    obtain ⟨j, g, hg | rfl, _⟩ := a
+    exacts [(generate j).le (Algebra.subset_adjoin hg), one_mem _]
+  have nonzero (a : κ) : a.2.val ≠ 0 := a.2.prop.right
+  let one (j) : κ := ⟨j, 1, .inr rfl, one_ne_zero⟩
+  obtain ⟨n, cleared⟩ :=
+    (Filter.eventually_all.2 fun p : ι × κ ↦ pole p.1 _ _ (mem p.2)).exists
+  let ρ' (a : κ) := ρ a.1 ^ (n + 1) * a.2.val
+  choose V B' hV inside fraction using fun a : κ ↦ (hU a.1).exists_away (mem a) (nonzero a)
+  refine ⟨κ, inferInstance, ‹Nonempty ι›.map one, ρ', V, fun a ↦ ⟨by simp [ρ', ne, nonzero], ?_⟩⟩
+  convert hV a
+  obtain ⟨j, g, hg, g_ne⟩ := a
+  set C := chart K ρ' ⟨j, g, hg, g_ne⟩
+  have ratio' (b) : ρ' b / (ρ j ^ (n + 1) * g) ∈ C := Algebra.subset_adjoin ⟨b, rfl⟩
+  refine le_antisymm (Algebra.adjoin_le ?_) fun f hf ↦ ?_
+  · -- The new ratios are regular where `ρ j` and `g` are not zero.
+    rintro _ ⟨b, rfl⟩
+    refine (hV _).mem_iff_forall_mem_stalk.2 fun y hy ↦ ?_
+    obtain ⟨y_mem, inv_mem⟩ := inside _ y hy
+    convert mul_mem ((hU j).le_stalk y_mem (mul_mem (ratio b.1 j) (cleared (j, b)))) inv_mem using 1
+    simp only [ρ', div_pow]
+    field [ne]
+  -- They generate a ring `C` that contains `1 / g`. A valuation ring `O` over `C` lies over some
+  -- chart `i`; the spare factor `ρ j / ρ i` is a unit of `O`, so `O` lies over the chart `j`.
+  have inv_mem : g⁻¹ ∈ C := by
+    convert ratio' (one j) using 1
+    simp only [ρ', one]
+    field [ne]
+  have whole : _root_.IsIntegral C g := by
+    refine isIntegral_adjoin_iff_forall_valuationSubring.2 fun O hO le ↦ ?_
+    obtain ⟨i, largest⟩ := Finite.exists_max (O.valuation ∘ ρ)
+    have above := integral i O hO fun l ↦ O.div_mem_of_valuation_le (largest l)
+    refine integral j O hO (fun l ↦ ?_) ⟨g, mem ⟨j, g, hg, g_ne⟩⟩
+    have regular := mul_mem (ratio l i) (cleared (i, ⟨j, g, hg, g_ne⟩))
+    convert mul_mem (above ⟨_, regular⟩) (le ⟨one i, rfl⟩) using 1
+    simp only [ρ', one, Subalgebra.algebraMap_def, Algebra.algebraMap_self_apply, div_pow]
+    field [ne]
+  -- So `g` lies in `C`, and then all generators of `B j` do.
+  have g_mem : g ∈ C := C.mem_of_isIntegral_of_inv_mem whole inv_mem
+  have le : B j ≤ C := (generate j).ge.trans <| Algebra.adjoin_le fun g' hg' ↦ by
+    obtain rfl | g'_ne := eq_or_ne g' 0
+    · exact zero_mem _
+    simpa [ρ', mul_div_mul_left, ne, g_ne] using mul_mem (ratio' ⟨j, g', .inl hg', g'_ne⟩) g_mem
+  obtain ⟨m, numerator⟩ := fraction _ f hf
+  simpa [g_ne] using mul_mem (pow_mem inv_mem m) (le numerator)
+
+end AlgebraicGeometry.IsModel
+
+namespace AbelianVariety
+
+open AlgebraicGeometry
+
+variable {K : Type} [Field K] (A : AbelianVariety K)
+
+local notation "η" => A.toOver.left.fromSpecStalk (genericPoint A.toOver.left)
+local notation "value" => @sectionValue A.functionField Field.toCommRing _ η
+
+variable {A} in
+/-- An equation between products of sections can be read in the function field. -/
+theorem pointValue_mul_eq_of_sectionValue_mul_eq {Ω : Type} [Field Ω] {i : K →+* Ω} {P : A.points i}
+    {U V} {s r : Γ(A.toOver.left, U)} {p q : Γ(A.toOver.left, V)} (hU : PointMem P U)
+    (hV : PointMem P V) (h : value U s * value V q = value U r * value V p) :
+    pointValue P U s * pointValue P V q = pointValue P U r * pointValue P V p := by
+  have := hU.nonempty
+  have := hV.nonempty
+  have germ {W : A.toOver.left.Opens} [Nonempty W] (s) : value W s = algebraMap _ _ s :=
+    sectionValue_fromSpecStalk ..
+  exact pointValue_mul_eq_of_algebraMap_mul_eq (by simpa only [germ] using h) hU hV
+
+/-- Nonzero functions `ρ j`, with affine charts whose rings are generated by the ratios
+`ρ i / ρ j`, are the coordinates of a closed embedding. -/
+theorem nonempty_closedEmbedding {r : ℕ} {ρ : Fin (r + 1) → A.functionField} (ne : ∀ j, ρ j ≠ 0)
+    {U : _ → A.toOver.left.Opens}
+    (hU : ∀ j, A.isModel_functionField.IsAffineChart (U j) (chart K ρ j)) :
+    Nonempty (A.ClosedEmbedding (r + 1)) := by
+  -- The ratios are sections `s j i`, and each section is a polynomial in them.
+  have h := A.isModel_functionField
+  choose s hs using fun j i ↦ (hU j).range_sectionValue.ge (Algebra.subset_adjoin ⟨i, rfl⟩)
+  have one (j) : value (U j) 1 = 1 := map_one (sectionValueHom (hU j).le_preimage)
+  have generate (j f) : ∃ p : MvPolynomial _ K, ∀ (R : Type) [CommRing R] (e : K →+* R)
+      (P : A.points e), PointMem P (U j) →
+        pointValue P (U j) f = p.eval₂ e fun i ↦ pointValue P (U j) (s j i) := by
+    have values {R : Type} [CommRing R] {e : K →+* R} {P : A.points e} (mem : PointMem P (U j))
+        (p) : pointValue P _ (aeval (s j) p) = p.eval₂ e fun i ↦ pointValue P _ (s j i) := by
+      let := e.toAlgebra
+      simpa using! comp_aeval_apply (s j) (valueAlgHom mem) p
+    obtain ⟨p, hp⟩ := (Algebra.adjoin_range_eq_range_aeval ..).le
+      ((hU j).range_sectionValue.le ⟨f, rfl⟩)
+    obtain rfl : aeval (s j) p = f := by
+      refine h.sectionValue_injective (hU j).le_preimage (.trans ?_ hp)
+      refine (values (P := .ofMul (Over.homMk η h.comp_eq)) (hU j).le_preimage p).trans ?_
+      exact congrArg (p.eval₂ _) (funext (hs j))
+    exact ⟨p, fun _ _ _ _ mem ↦ values mem p⟩
+  refine ⟨{ U, s, generate, affine j := (hU j).isAffineOpen, cover := ?_, inf := fun i j ↦ ?_
+            self := fun j ↦ ?_, mul := fun R _ e P i j k hi hj ↦ ?_
+            inj := fun R _ e P Q j hP hQ eq ↦ ?_ }⟩
+  · -- A valuation ring centred at `y` contains the ratios to the largest coordinate.
+    refine top_le_iff.1 fun y _ ↦ ?_
+    obtain ⟨O, centre⟩ := h.exists_isCentre y
+    obtain ⟨j, largest⟩ := Finite.exists_max (O.valuation ∘ ρ)
+    exact TopologicalSpace.Opens.mem_iSup.2 ⟨j, (hU j).mem_of_subset centre
+      (Set.range_subset_iff.2 fun i ↦ O.div_mem_of_valuation_le (largest i))⟩
+  · exact h.sectionValue_injective (hU j).le_preimage (by simp [hs, one, ne])
+  · -- A point of the chart `j` lies in the chart `i` if and only if `ρ i / ρ j` is a unit there.
+    have ratio {y a} (hy : y ∈ U a) (b) : ρ b / ρ a ∈ h.stalk y :=
+      (hU a).le_stalk hy (Algebra.subset_adjoin ⟨b, rfl⟩)
+    refine le_antisymm ?_ fun y hy ↦ ?_
+    · refine fun y ⟨hj, hi⟩ ↦ (h.mem_basicOpen_iff hj _).2 ?_
+      exact hs j i ▸ ⟨by simp [ne], ratio hj i, by simpa using ratio hi j⟩
+    have hj := A.toOver.left.basicOpen_le _ hy
+    refine ⟨hj, (hU i).mem_iff_le_stalk.2 (Algebra.adjoin_le (Set.range_subset_iff.2 fun l ↦ ?_))⟩
+    simpa [hs, div_mul_div_cancel₀ (ne j)] using
+      mul_mem (ratio hj l) ((h.mem_basicOpen_iff hj _).1 hy).inv_mem
+  · rw [← pointValue_mul_eq_of_sectionValue_mul_eq (s := s j k) (q := 1) hj hi, hi.pointValue_one,
+      mul_one]
+    rw [hs, hs, hs, one, mul_one, mul_comm, div_mul_div_cancel₀ (ne i)]
+  · refine points_ext (hU j).isAffineOpen hP hQ fun f ↦ ?_
+    obtain ⟨p, polynomial⟩ := generate j f
+    simp only [polynomial R e P hP, polynomial R e Q hQ, eq]
+
+/-- **An abelian variety over a number field is projective.** -/
+theorem exists_closedEmbedding [NumberField K] : ∃ r, Nonempty (A.ClosedEmbedding (r + 1)) := by
+  -- Let `ρ` be the coordinates in `F` of a morphism `f` with finite fibres, taken near a complex
+  -- point `ξ` at the generic point. Near each complex point they are proportional to sections.
+  have h := A.isModel_functionField
+  have : Countable A.functionField := Algebra.EssFiniteType.countable K _
+  have : CharZero A.functionField := Algebra.charZero_of_charZero K _
+  obtain ⟨f⟩ := A.exists_finiteMorphismToProj
+  obtain ⟨i⟩ := Complex.nonempty_ringHom_of_countable A.functionField
+  let := (i.comp (algebraMap K _)).toAlgebra
+  let ξ := A.pointOfEmbedding (⟨i, fun _ ↦ rfl⟩ : _ →ₐ[K] ℂ)
+  choose V r mem ne near using fun P : A.points (algebraMap K ℂ) ↦ f.regular P
+  have generic (P) : Proportional (f.coord ξ) (i ∘ value _ ∘ r P) := by
+    have := (mem P).nonempty
+    have eq : pointValue ξ _ ∘ r P = i ∘ value _ ∘ r P := funext fun _ ↦
+      (pointValue_pointOfEmbedding ..).trans (congrArg i (sectionValue_fromSpecStalk ..).symm)
+    refine eq ▸ near P (pointMem_pointOfEmbedding _) fun zero ↦ ne P (funext fun l ↦ ?_)
+    have vanishes : r P l = 0 := A.toOver.left.germToFunctionField_injective _
+      (by simpa [ξ, pointValue_pointOfEmbedding] using congrFun zero l)
+    exact (congrArg _ vanishes).trans (map_zero (valueAlgHom (mem P)))
+  let ρ := value _ ∘ r ξ
+  have ratio (P a b) : ρ a / ρ b = value _ (r P a) / value _ (r P b) :=
+    i.injective (by simpa using! ((generic P).symm.trans (generic ξ)).div_eq a b)
+  -- So at each point `y` the ratios to some `ρ j` are regular.
+  have free (y) : ∃ j, ρ j ≠ 0 ∧ chart K ρ j ≤ h.stalk y := by
+    obtain ⟨q, rfl, above⟩ := h.exists_complexPoint_comp_eq A.toOver.hom (y := y)
+      (l := Spec.algebraMap K ℂ) (Subsingleton.elim (α := PrimeSpectrum K) ..)
+    let P : A.points (algebraMap K ℂ) := .ofMul (Over.homMk q above)
+    obtain ⟨j, hj⟩ := Function.ne_iff.1 (ne P)
+    have unit := (h.mem_basicOpen_iff (mem P trivial) _).1 ((sectionValue_ne_zero_iff q _).1 hj)
+    refine ⟨j, fun zero ↦ by simpa [zero, unit.ne_zero] using ratio P j j,
+      Algebra.adjoin_le (Set.range_subset_iff.2 fun l ↦ ?_)⟩
+    rw [ratio P, div_eq_mul_inv]
+    exact mul_mem (h.mem_stalk.2 ⟨_, mem P trivial, _, rfl⟩) unit.inv_mem
+  -- This gives a proper morphism `φ` to the closure `X` of `ρ` in projective space.
+  obtain ⟨j₀, hj₀, -⟩ := free (genericPoint A.toOver.left)
+  obtain ⟨X, t, η', h', U, _, hU⟩ :=
+    exists_isModel_isAffineChart_adjoin K ρ (Function.ne_iff.2 ⟨j₀, hj₀⟩)
+  obtain ⟨φ, rfl, over_K⟩ := h.exists_extension_of_forall_mem_stalk h'.comp_eq fun y ↦
+    have ⟨j, hj, le⟩ := free y
+    ⟨_, _, _, (hU j hj).specMap_algebraMap_fromSpec, fun a ↦ le a.2⟩
+  have : IsProper (φ ≫ t) := over_K ▸ A.proper
+  have : IsProper φ := .of_comp φ t
+  choose s hs using fun j hj l ↦ (hU j hj).range_sectionValue.ge (Algebra.subset_adjoin ⟨l, rfl⟩)
+  have integral {j O y} (hj) (centre : IsCentre η O y) (le : ∀ l, ρ l / ρ j ∈ O) : φ y ∈ U j :=
+    (hU j hj).mem_of_subset (centre.comp φ) (Set.range_subset_iff.2 le)
+  -- Its fibres are finite. The points of the fibre of `y` carry complex points with one image `l`,
+  -- and these have the same image under `f`.
+  have : LocallyQuasiFinite φ := .of_finite_preimage_singleton _ fun x ↦ by
+    by_contra infinite
+    obtain ⟨y, rfl⟩ := Set.Infinite.nonempty infinite
+    obtain ⟨j, hj, le⟩ := free y
+    obtain ⟨O, centre⟩ := h.exists_isCentre y
+    have inside : φ y ∈ U j := integral hj centre fun l ↦
+      (h.dominates_stalk centre).subset (le (Algebra.subset_adjoin ⟨l, rfl⟩))
+    obtain ⟨l, at_y, above⟩ := h'.exists_complexPoint_comp_eq t (y := φ y)
+      (l := Spec.algebraMap K ℂ) (Subsingleton.elim (α := PrimeSpectrum K) ..)
+    have lift (z) (hz : φ z = φ y) : ∃ P : A.points (algebraMap K ℂ),
+        Proportional (f.coord P) (sectionValue l _ ∘ s j hj) ∧
+          P.toMul.left (closedPoint ℂ) = z := by
+      obtain ⟨q, rfl, rfl⟩ := h.exists_complexPoint_comp_eq φ (at_y.trans hz.symm)
+      let P : A.points (algebraMap K ℂ) := .ofMul (Over.homMk q (by simpa [over_K] using! above))
+      have hP : PointMem P (φ ⁻¹ᵁ U j) := pointMem_iff_closedPoint_mem.2 (hz ▸ inside :)
+      refine ⟨P, (near P (mem P) (ne P)).trans ((proportional_iff_forall_mul_eq (ne P)).2
+        ⟨Function.ne_iff.2 ⟨j, ?_⟩, fun a b ↦ ?_⟩), rfl⟩
+      · refine (sectionValue_ne_zero_iff ..).2 ((h'.mem_basicOpen_iff (at_y ▸ inside) _).2 ?_)
+        simp [hs, hj]
+      · refine pointValue_mul_eq_of_sectionValue_mul_eq (p := φ.app _ _) (q := φ.app _ _)
+          (mem P) hP ?_
+        simp only [sectionValue_app, hs, ratio P]
+        ring
+    obtain ⟨P, hP, -⟩ := lift y rfl
+    refine infinite (((f.finite_fibre P).image (·.toMul.left (closedPoint ℂ))).subset fun z hz ↦ ?_)
+    exact (lift z hz).imp fun Q ↦ .imp_left fun hQ ↦ hP.trans hQ.symm
+  have : IsFinite φ := .of_isProper_of_locallyQuasiFinite φ
+  -- So the preimages of the charts are affine, with rings integral over the ratios.
+  choose B hB using fun j : {j // ρ j ≠ 0} ↦ h.exists_isAffineChart_of_isAffineOpen
+    ((hU j j.2).isAffineOpen.preimage φ) ((hU j j.2).le_preimage (Set.mem_univ (closedPoint _)))
+  have : Nonempty {j // ρ j ≠ 0} := ⟨⟨j₀, hj₀⟩⟩
+  obtain ⟨κ, _, _, ρ', W, hW⟩ := IsModel.exists_isAffineChart_chart (ρ := (ρ ·.1)) (·.2) hB
+    (fun l j ↦ (hB j).range_sectionValue.le ⟨φ.app _ (s j j.2 l), hs ..⟩) fun j O hO le ↦ by
+      obtain ⟨y, centre⟩ := h.exists_isCentre_of_isOver hO
+      refine (hB j).isOver_of_isCentre centre (integral j.2 centre fun l ↦ ?_)
+      by_cases zero : ρ l = 0
+      exacts [by simp [zero], le ⟨l, zero⟩]
+  obtain ⟨n, hn⟩ := Nat.exists_eq_succ_of_ne_zero (Nat.card_pos (α := κ)).ne'
+  let e := (Finite.equivFinOfCardEq hn).symm
+  refine ⟨n, A.nonempty_closedEmbedding (ρ := ρ' ∘ e) (fun j ↦ (hW _).1) (U := (W <| e ·))
+    fun j ↦ ?_⟩
+  convert (hW (e j)).2 using 1
+  exact congrArg _ (e.surjective.range_comp (ρ' · / ρ' (e j)))
+
+end AbelianVariety

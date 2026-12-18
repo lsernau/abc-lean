@@ -1,0 +1,48 @@
+name = "Arithmetic"
+defaultTargets = ["Definitions", "Lib", "New", "Theorems", "Check"]
+testDriver = "Check"
+# The files are written without Lean's module system, which Mathlib uses.
+allowNonModules = true
+
+[leanOptions]
+autoImplicit = false
+maxSynthPendingDepth = 3
+# Some files fix an embedding of the algebraic numbers into ℂ as an instance assumption.
+weak.linter.concreteInstances = false
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.36.0" # commit fc4f59e577feb1a4956671bc04ac18aaaf8cd842, see lake-manifest.json
+
+[[lean_lib]]
+name = "Definitions"
+srcDir = "src"
+globs = ["Definitions.+"]
+
+[[lean_lib]]
+name = "Lib"
+srcDir = "src"
+globs = ["Lib.+"]
+
+[[lean_lib]]
+name = "New"
+srcDir = "src"
+globs = ["New.+"]
+
+[[lean_lib]]
+name = "Theorems"
+srcDir = "src"
+globs = ["Theorems.+"]
+
+# The statements of the theorems in src/Theorems, on Mathlib and src/Definitions alone.
+[[lean_lib]]
+name = "Statements"
+
+# The types and the axioms of these theorems.
+[[lean_lib]]
+name = "Check"
+
+# The same theorems without proofs, for `lake comparator`. Not built by `lake build`.
+[[lean_lib]]
+name = "Challenge"
